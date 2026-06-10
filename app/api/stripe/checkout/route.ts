@@ -1,9 +1,10 @@
 import { eq } from 'drizzle-orm';
 import { db } from '@/lib/db/drizzle';
-import { users, teams, teamMembers } from '@/lib/db/schema';
+import { users, teamMembers, activityLogs, ActivityType } from '@/lib/db/schema';
 import { setSession } from '@/lib/auth/session';
 import { NextRequest, NextResponse } from 'next/server';
 import { stripe } from '@/lib/payments/stripe';
+import { markTeamPurchased } from '@/lib/db/queries';
 import Stripe from 'stripe';
 
 export async function GET(request: NextRequest) {
@@ -16,7 +17,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const session = await stripe.checkout.sessions.retrieve(sessionId, {
-      expand: ['customer', 'subscription'],
+      expand: ['customer', 'line_items.data.price.product']
     });
 
     if (!session.customer || typeof session.customer === 'string') {
@@ -24,29 +25,12 @@ export async function GET(request: NextRequest) {
     }
 
     const customerId = session.customer.id;
-    const subscriptionId =
-      typeof session.subscription === 'string'
-        ? session.subscription
-        : session.subscription?.id;
 
-    if (!subscriptionId) {
-      throw new Error('No subscription found for this session.');
-    }
+    const lineItem = session.line_items?.data[0];
+    const product = lineItem?.price?.product as Stripe.Product | undefined;
 
-    const subscription = await stripe.subscriptions.retrieve(subscriptionId, {
-      expand: ['items.data.price.product'],
-    });
-
-    const plan = subscription.items.data[0]?.price;
-
-    if (!plan) {
-      throw new Error('No plan found for this subscription.');
-    }
-
-    const productId = (plan.product as Stripe.Product).id;
-
-    if (!productId) {
-      throw new Error('No product ID found for this subscription.');
+    if (!product) {
+      throw new Error('No product found for this checkout session.');
     }
 
     const userId = session.client_reference_id;
@@ -66,7 +50,7 @@ export async function GET(request: NextRequest) {
 
     const userTeam = await db
       .select({
-        teamId: teamMembers.teamId,
+        teamId: teamMembers.teamId
       })
       .from(teamMembers)
       .where(eq(teamMembers.userId, user[0].id))
@@ -76,17 +60,17 @@ export async function GET(request: NextRequest) {
       throw new Error('User is not associated with any team.');
     }
 
-    await db
-      .update(teams)
-      .set({
-        stripeCustomerId: customerId,
-        stripeSubscriptionId: subscriptionId,
-        stripeProductId: productId,
-        planName: (plan.product as Stripe.Product).name,
-        subscriptionStatus: subscription.status,
-        updatedAt: new Date(),
-      })
-      .where(eq(teams.id, userTeam[0].teamId));
+    await markTeamPurchased(userTeam[0].teamId, {
+      stripeCustomerId: customerId,
+      stripeProductId: product.id,
+      planName: product.name
+    });
+
+    await db.insert(activityLogs).values({
+      teamId: userTeam[0].teamId,
+      userId: user[0].id,
+      action: ActivityType.PURCHASE_LICENSE
+    });
 
     await setSession(user[0]);
     return NextResponse.redirect(new URL('/dashboard', request.url));

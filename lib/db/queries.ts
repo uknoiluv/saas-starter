@@ -46,19 +46,31 @@ export async function getTeamByStripeCustomerId(customerId: string) {
   return result.length > 0 ? result[0] : null;
 }
 
-export async function updateTeamSubscription(
+export async function markTeamPurchased(
   teamId: number,
-  subscriptionData: {
-    stripeSubscriptionId: string | null;
-    stripeProductId: string | null;
-    planName: string | null;
-    subscriptionStatus: string;
+  data: {
+    stripeCustomerId: string;
+    stripeProductId: string;
+    planName: string;
   }
 ) {
   await db
     .update(teams)
     .set({
-      ...subscriptionData,
+      ...data,
+      purchasedAt: new Date(),
+      updatedAt: new Date()
+    })
+    .where(eq(teams.id, teamId));
+}
+
+export async function clearTeamLicense(teamId: number) {
+  await db
+    .update(teams)
+    .set({
+      stripeProductId: null,
+      planName: null,
+      purchasedAt: null,
       updatedAt: new Date()
     })
     .where(eq(teams.id, teamId));

@@ -9,6 +9,8 @@ import {
   UserMinus,
   Mail,
   CheckCircle,
+  CreditCard,
+  RotateCcw,
   type LucideIcon,
 } from 'lucide-react';
 import { ActivityType } from '@/lib/db/schema';
@@ -25,6 +27,8 @@ const iconMap: Record<ActivityType, LucideIcon> = {
   [ActivityType.REMOVE_TEAM_MEMBER]: UserMinus,
   [ActivityType.INVITE_TEAM_MEMBER]: Mail,
   [ActivityType.ACCEPT_INVITATION]: CheckCircle,
+  [ActivityType.PURCHASE_LICENSE]: CreditCard,
+  [ActivityType.REFUND_LICENSE]: RotateCcw,
 };
 
 function getRelativeTime(date: Date) {
@@ -63,6 +67,10 @@ function formatAction(action: ActivityType): string {
       return 'You invited a team member';
     case ActivityType.ACCEPT_INVITATION:
       return 'You accepted an invitation';
+    case ActivityType.PURCHASE_LICENSE:
+      return 'You purchased a lifetime license';
+    case ActivityType.REFUND_LICENSE:
+      return 'Your license was refunded';
     default:
       return 'Unknown action occurred';
   }

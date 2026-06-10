@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
@@ -9,7 +10,6 @@ import {
   CardTitle,
   CardFooter
 } from '@/components/ui/card';
-import { customerPortalAction } from '@/lib/payments/actions';
 import { useActionState } from 'react';
 import { TeamDataWithMembers, User } from '@/lib/db/schema';
 import { removeTeamMember, inviteTeamMember } from '@/app/(login)/actions';
@@ -27,45 +27,53 @@ type ActionState = {
 
 const fetcher = (url: string) => fetch(url).then((res) => res.json());
 
-function SubscriptionSkeleton() {
+function LicenseSkeleton() {
   return (
     <Card className="mb-8 h-[140px]">
       <CardHeader>
-        <CardTitle>Team Subscription</CardTitle>
+        <CardTitle>License</CardTitle>
       </CardHeader>
     </Card>
   );
 }
 
-function ManageSubscription() {
+function LicenseStatus() {
   const { data: teamData } = useSWR<TeamDataWithMembers>('/api/team', fetcher);
+  const purchasedAt = teamData?.purchasedAt
+    ? new Date(teamData.purchasedAt)
+    : null;
 
   return (
     <Card className="mb-8">
       <CardHeader>
-        <CardTitle>Team Subscription</CardTitle>
+        <CardTitle>License</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center">
-            <div className="mb-4 sm:mb-0">
-              <p className="font-medium">
-                Current Plan: {teamData?.planName || 'Free'}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {teamData?.subscriptionStatus === 'active'
-                  ? 'Billed monthly'
-                  : teamData?.subscriptionStatus === 'trialing'
-                  ? 'Trial period'
-                  : 'No active subscription'}
-              </p>
-            </div>
-            <form action={customerPortalAction}>
-              <Button type="submit" variant="outline">
-                Manage Subscription
-              </Button>
-            </form>
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center">
+          <div className="mb-4 sm:mb-0">
+            {purchasedAt ? (
+              <>
+                <p className="font-medium">
+                  Lifetime License: {teamData?.planName}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  Purchased on {purchasedAt.toLocaleDateString()}
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="font-medium">No license yet</p>
+                <p className="text-sm text-muted-foreground">
+                  Get lifetime access with a one-time purchase.
+                </p>
+              </>
+            )}
           </div>
+          {!purchasedAt && (
+            <Button asChild variant="outline">
+              <Link href="/pricing">Buy license</Link>
+            </Button>
+          )}
         </div>
       </CardContent>
     </Card>
@@ -273,8 +281,8 @@ export default function SettingsPage() {
   return (
     <section className="flex-1 p-4 lg:p-8">
       <h1 className="text-lg lg:text-2xl font-medium mb-6">Team Settings</h1>
-      <Suspense fallback={<SubscriptionSkeleton />}>
-        <ManageSubscription />
+      <Suspense fallback={<LicenseSkeleton />}>
+        <LicenseStatus />
       </Suspense>
       <Suspense fallback={<TeamMembersSkeleton />}>
         <TeamMembers />

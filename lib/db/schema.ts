@@ -25,10 +25,9 @@ export const teams = pgTable('teams', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
   stripeCustomerId: text('stripe_customer_id').unique(),
-  stripeSubscriptionId: text('stripe_subscription_id').unique(),
   stripeProductId: text('stripe_product_id'),
   planName: varchar('plan_name', { length: 50 }),
-  subscriptionStatus: varchar('subscription_status', { length: 20 }),
+  purchasedAt: timestamp('purchased_at'),
 });
 
 export const teamMembers = pgTable('team_members', {
@@ -139,4 +138,6 @@ export enum ActivityType {
   REMOVE_TEAM_MEMBER = 'REMOVE_TEAM_MEMBER',
   INVITE_TEAM_MEMBER = 'INVITE_TEAM_MEMBER',
   ACCEPT_INVITATION = 'ACCEPT_INVITATION',
+  PURCHASE_LICENSE = 'PURCHASE_LICENSE',
+  REFUND_LICENSE = 'REFUND_LICENSE',
 }
