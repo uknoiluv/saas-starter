@@ -37,6 +37,7 @@ export async function createCheckoutSession({
     success_url: `${process.env.BASE_URL}/api/stripe/checkout?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${process.env.BASE_URL}/pricing`,
     customer: team.stripeCustomerId || undefined,
+    customer_creation: team.stripeCustomerId ? undefined : 'always',
     client_reference_id: user.id.toString(),
     allow_promotion_codes: true
   });
